@@ -1,0 +1,40 @@
+# HBase database storage
+hbase-data/
+
+# Downloaded HBase binaries
+hbase-2.6.7/
+downloads/
+
+# Backup project
+java-client-backup-20261216/
+
+# Java build files
+java-client/target/
+**/target/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+
+# IDE files
+.idea/
+.vscode/
+.classpath
+.project
+.settings/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Python cache
+__pycache__/
+*.pyc
+dataset/

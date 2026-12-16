@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b1020">
+  <title>Traffic Intelligence | Smart City Monitor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#" aria-label="Traffic Intelligence home">
+        <span class="brand-mark"><i data-lucide="route"></i></span>
+        <span><strong>Traffic<span>IQ</span></strong><small>SMART CITY PLATFORM</small></span>
+      </a>
+
+      <div class="side-label">WORKSPACE</div>
+      <nav class="side-nav" aria-label="Main navigation">
+        <button class="nav-link active" data-tab="overview"><i data-lucide="layout-dashboard"></i><span>Overview</span></button>
+        <button class="nav-link" data-tab="live"><i data-lucide="radio-tower"></i><span>Live monitor</span><span class="nav-dot"></span></button>
+        <button class="nav-link" data-tab="hotspots"><i data-lucide="map-pin"></i><span>Hotspots</span></button>
+        <button class="nav-link" data-tab="analytics"><i data-lucide="chart-no-axes-combined"></i><span>Analytics</span></button>
+        <button class="nav-link" data-tab="alerts"><i data-lucide="bell-ring"></i><span>Alerts & trends</span></button>
+      </nav>
+
+      <div class="side-label side-label-spaced">PLATFORM</div>
+      <nav class="side-nav">
+        <button class="nav-link" data-tab="hbase"><i data-lucide="database"></i><span>HBase console</span></button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="sidebar-status"><span class="status-pulse"></span><div><strong>Traffic replay</strong><small>Historical dataset simulation</small></div></div>
+        <div class="sidebar-foot">HBase-backed monitoring<br><span>Student project · INT312</span></div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu" id="mobileMenu" aria-label="Toggle navigation"><i data-lucide="menu"></i></button>
+          <div><div class="eyebrow">SMART CITY / TRAFFIC OPERATIONS</div><h1 id="pageTitle">Overview</h1></div>
+        </div>
+        <div class="topbar-right">
+          <div id="connectionStatus" class="connection-pill"><span class="connection-dot"></span>Connecting to server...</div>
+          <button class="icon-button" id="refreshButton" title="Refresh dashboard" aria-label="Refresh dashboard"><i data-lucide="refresh-cw"></i></button>
+          <div class="date-chip"><i data-lucide="calendar-days"></i><span id="todayLabel">Traffic monitor</span></div>
+        </div>
+      </header>
+
+      <div class="content-area">
+        <section class="tab-panel active" id="tab-overview">
+          <div class="welcome-row">
+            <div><div class="eyebrow accent-eyebrow">OPERATIONS SNAPSHOT</div><h2>Good day, operator <span class="wave">✦</span></h2><p>Here's what's happening across the monitored traffic network.</p></div>
+            <div class="updated-chip"><span class="status-pulse"></span><span>Last updated: </span><strong id="lastUpdated">Waiting for data...</strong></div>
+          </div>
+
+          <div class="kpi-grid">
+            <article class="kpi-card kpi-teal"><div class="kpi-top"><span>Total streamed records</span><span class="kpi-icon"><i data-lucide="database"></i></span></div><div class="kpi-value" id="totalStreamed">0</div><div class="kpi-foot">Records processed in replay</div></article>
+            <article class="kpi-card kpi-blue"><div class="kpi-top"><span>Unique sensors</span><span class="kpi-icon"><i data-lucide="radio-tower"></i></span></div><div class="kpi-value" id="uniqueSensors">0</div><div class="kpi-foot">Distinct traffic sensors</div></article>
+            <article class="kpi-card kpi-red"><div class="kpi-top"><span>High congestion</span><span class="kpi-icon"><i data-lucide="alert-triangle"></i></span></div><div class="kpi-value" id="highCount">0</div><div class="kpi-foot">Sensors currently classified HIGH</div></article>
+            <article class="kpi-card kpi-amber"><div class="kpi-top"><span>Moderate congestion</span><span class="kpi-icon"><i data-lucide="activity"></i></span></div><div class="kpi-value" id="moderateCount">0</div><div class="kpi-foot">Sensors classified MODERATE</div></article>
+            <article class="kpi-card kpi-green"><div class="kpi-top"><span>Low congestion</span><span class="kpi-icon"><i data-lucide="check-circle-2"></i></span></div><div class="kpi-value" id="lowCount">0</div><div class="kpi-foot">Sensors classified LOW</div></article>
+          </div>
+
+          <div class="section-heading"><div><div class="eyebrow">NETWORK OVERVIEW</div><h3>Traffic at a glance</h3></div><span class="section-note"><span class="legend-dot teal"></span>Data stored in HBase</span></div>
+          <div class="chart-grid overview-charts">
+            <article class="panel chart-panel"><div class="panel-heading"><div><h3>Congestion distribution</h3><p>Breakdown by traffic condition</p></div><span class="panel-icon"><i data-lucide="chart-pie"></i></span></div><div class="chart-container"><canvas id="congestionChart"></canvas></div></article>
+            <article class="panel chart-panel"><div class="panel-heading"><div><h3>Top 10 traffic hotspots</h3><p>Sensors ranked by HIGH congestion percentage</p></div><span class="panel-icon"><i data-lucide="chart-bar"></i></span></div><div class="chart-container"><canvas id="hotspotChart"></canvas></div></article>
+          </div>
+          <article class="panel chart-panel trend-overview"><div class="panel-heading"><div><h3>Traffic condition analysis</h3><p>Improving, worsening and stable sensor counts</p></div><span class="panel-icon"><i data-lucide="trending-up"></i></span></div><div class="chart-container chart-short"><canvas id="trafficTrendChart"></canvas></div></article>
+        </section>
+
+        <section class="tab-panel" id="tab-live">
+          <div class="page-intro"><div class="eyebrow accent-eyebrow">LIVE CONGESTION INTELLIGENCE</div><h2>Live monitor</h2><p>Latest readings arriving through the historical dataset replay simulation.</p></div>
+          <div class="inline-stats"><div class="mini-stat"><span class="mini-stat-icon teal-bg"><i data-lucide="radio"></i></span><div><small>Streamed records</small><strong id="liveTotal">0</strong></div></div><div class="mini-stat"><span class="mini-stat-icon blue-bg"><i data-lucide="cpu"></i></span><div><small>Unique sensors</small><strong id="liveSensors">0</strong></div></div><div class="mini-stat"><span class="mini-stat-icon violet-bg"><i data-lucide="clock-3"></i></span><div><small>Last ingestion</small><strong id="liveUpdated">Waiting</strong></div></div></div>
+          <article class="panel"><div class="panel-heading"><div><h3>Latest sensor updates</h3><p>Automatically refreshed readings</p></div><span class="live-tag"><span class="status-pulse"></span> AUTO REFRESH</span></div><div class="table-wrap"><table><thead><tr><th>Sensor ID</th><th>Timestamp</th><th>Speed</th><th>Congestion level</th></tr></thead><tbody id="latestSensors"><tr><td colspan="4" class="empty-cell">Waiting for sensor updates...</td></tr></tbody></table></div></article>
+          <div class="info-banner"><i data-lucide="info"></i><span>Live monitoring is simulated by progressively replaying historical traffic records into HBase. It is not a physical sensor or external live traffic feed.</span></div>
+        </section>
+
+        <section class="tab-panel" id="tab-hotspots">
+          <div class="page-intro"><div class="eyebrow accent-eyebrow">TRAFFIC HOTSPOT DETECTION</div><h2>Congestion hotspots</h2><p>Identify sensors with recurring HIGH congestion readings.</p></div>
+          <article class="panel"><div class="panel-heading"><div><h3>Top traffic hotspots</h3><p>Ranked by percentage of HIGH congestion readings</p></div><span class="panel-icon"><i data-lucide="map-pin"></i></span></div><div class="table-wrap"><table><thead><tr><th>Sensor ID</th><th>Total readings</th><th>HIGH readings</th><th>HIGH congestion</th><th>Average speed</th></tr></thead><tbody id="hotspotTable"><tr><td colspan="5" class="empty-cell">Loading hotspot data...</td></tr></tbody></table></div></article>
+          <div class="info-banner"><i data-lucide="lightbulb"></i><span>Hotspot ranking is based on the HIGH congestion percentage calculated from the available sensor readings.</span></div>
+        </section>
+
+        <section class="tab-panel" id="tab-analytics">
+          <div class="page-intro"><div class="eyebrow accent-eyebrow">DATA EXPLORATION</div><h2>Traffic analytics</h2><p>Explore historical congestion records and search individual sensor observations.</p></div>
+          <div class="two-column">
+            <article class="panel form-panel"><div class="panel-heading"><div><h3>Historical congestion records</h3><p>Filter records by congestion category</p></div><span class="panel-icon"><i data-lucide="filter"></i></span></div><label for="congestionLevel">Congestion level</label><div class="control-row"><select id="congestionLevel"><option value="HIGH">HIGH</option><option value="MODERATE">MODERATE</option><option value="LOW">LOW</option></select><button class="primary-button" onclick="loadCongestion()"><i data-lucide="search"></i> Load records</button></div><div id="records" class="result-area"></div></article>
+            <article class="panel form-panel"><div class="panel-heading"><div><h3>Search a sensor record</h3><p>Look up a record stored in HBase</p></div><span class="panel-icon"><i data-lucide="scan-search"></i></span></div><label for="sensorId">Sensor ID</label><input type="text" id="sensorId" placeholder="e.g. 773869"><label for="timestamp">Timestamp</label><input type="text" id="timestamp" placeholder="Enter timestamp"><button class="primary-button full-button" onclick="searchRecord()"><i data-lucide="database"></i> Search HBase</button><div id="searchResult" class="result-area"></div></article>
+          </div>
+        </section>
+
+        <section class="tab-panel" id="tab-alerts">
+          <div class="page-intro"><div class="eyebrow accent-eyebrow">CONGESTION TREND & ALERT ENGINE</div><h2>Alerts & trends</h2><p>Rule-based detection of speed drops, persistent congestion and changing traffic conditions.</p></div>
+          <div class="kpi-grid trend-kpis">
+            <article class="kpi-card kpi-red"><div class="kpi-top"><span>Sudden speed drops</span><span class="kpi-icon"><i data-lucide="trending-down"></i></span></div><div class="kpi-value" id="suddenDrops">0</div><div class="kpi-foot">Sensors with detected speed drops</div></article>
+            <article class="kpi-card kpi-amber"><div class="kpi-top"><span>Persistent congestion</span><span class="kpi-icon"><i data-lucide="alert-circle"></i></span></div><div class="kpi-value" id="persistentCongestion">0</div><div class="kpi-foot">Consecutive HIGH readings</div></article>
+            <article class="kpi-card kpi-green"><div class="kpi-top"><span>Improving sensors</span><span class="kpi-icon"><i data-lucide="trending-up"></i></span></div><div class="kpi-value" id="improvingSensors">0</div><div class="kpi-foot">Traffic conditions improving</div></article>
+            <article class="kpi-card kpi-red"><div class="kpi-top"><span>Worsening sensors</span><span class="kpi-icon"><i data-lucide="trending-down"></i></span></div><div class="kpi-value" id="worseningSensors">0</div><div class="kpi-foot">Traffic conditions worsening</div></article>
+            <article class="kpi-card kpi-blue"><div class="kpi-top"><span>Stable sensors</span><span class="kpi-icon"><i data-lucide="minus"></i></span></div><div class="kpi-value" id="stableSensors">0</div><div class="kpi-foot">No significant detected change</div></article>
+          </div>
+          <article class="panel"><div class="panel-heading"><div><h3>Traffic alerts</h3><p>Alerts generated from traffic trend rules</p></div><span class="panel-icon"><i data-lucide="bell-ring"></i></span></div><div class="table-wrap"><table><thead><tr><th>Sensor ID</th><th>Alert type</th><th>Previous speed</th><th>Current speed</th><th>Speed change</th><th>Message</th></tr></thead><tbody id="trafficAlerts"><tr><td colspan="6" class="empty-cell">Waiting for traffic alerts...</td></tr></tbody></table></div></article>
+          <div class="info-banner"><i data-lucide="info"></i><span>Trend and alert classifications are rule-based analysis of stored readings, not machine-learning predictions.</span></div>
+        </section>
+
+        <section class="tab-panel" id="tab-hbase">
+          <div class="page-intro"><div class="eyebrow accent-eyebrow">DATA PLATFORM</div><h2>HBase capabilities</h2><p>Explore the database features demonstrated in this project.</p></div>
+          <div class="hbase-grid">
+            <article class="capability-card"><span class="cap-icon teal-bg"><i data-lucide="filter"></i></span><div class="cap-status">DEMONSTRATED</div><h3>Server-side filters</h3><p>HBase SingleColumnValueFilter retrieves readings where congestion_level is HIGH.</p><button class="text-button" onclick="loadHighCongestion()">Run HIGH filter <i data-lucide="arrow-up-right"></i></button></article>
+            <article class="capability-card"><span class="cap-icon blue-bg"><i data-lucide="camera"></i></span><div class="cap-status">DEMONSTRATED</div><h3>Snapshots & restore</h3><p>Snapshot <strong>traffic_data_backup</strong> was created and cloned into <strong>traffic_data_restored</strong>.</p><span class="cap-detail">Source: traffic_data</span></article>
+            <article class="capability-card"><span class="cap-icon violet-bg"><i data-lucide="layers-3"></i></span><div class="cap-status">DEMONSTRATED</div><h3>Region pre-splitting</h3><p>Demo table <strong>traffic_region_demo</strong> was pre-split into four logical regions.</p><span class="cap-detail">One RegionServer in current setup</span></article>
+            <article class="capability-card"><span class="cap-icon amber-bg"><i data-lucide="gauge"></i></span><div class="cap-status">DEMONSTRATED</div><h3>Atomic counters</h3><p>Standalone counter in <strong>traffic_metrics</strong> was incremented and read back successfully.</p><span class="cap-detail">Last verified demo value: 11</span></article>
+            <article class="capability-card"><span class="cap-icon green-bg"><i data-lucide="puzzle"></i></span><div class="cap-status">EXECUTION VERIFIED</div><h3>Custom coprocessor</h3><p><strong>TrafficRegionObserver</strong> was registered on the demo table and its prePut() execution was verified in the HBase logs.</p><span class="cap-detail">Observed Put count: 1 in verification log</span></article>
+            <article class="capability-card"><span class="cap-icon pink-bg"><i data-lucide="table-2"></i></span><div class="cap-status">CORE STORAGE</div><h3>Traffic data tables</h3><p>Project tables include traffic_data, traffic_latest and traffic_stream.</p><span class="cap-detail">HBase is the primary datastore</span></article>
+          </div>
+          <article class="panel filter-results-panel"><div class="panel-heading"><div><h3>Server-side HIGH congestion results</h3><p>Results returned by the HBase filter endpoint</p></div><span class="panel-icon"><i data-lucide="list-filter"></i></span></div><div id="highCongestionResults" class="result-area"><p class="muted-text">Run the HIGH filter to view matching records.</p></div></article>
+          <div class="info-banner"><i data-lucide="shield-check"></i><span>Capability cards summarize demonstrations already verified in the HBase shell and RegionServer logs. They are not live health checks of the HBase server.</span></div>
+        </section>
+
+        <footer class="app-footer"><span>TRAFFIC IQ <b>·</b> HBase-backed Smart City Traffic Congestion Monitoring</span><span>Historical dataset replay · INT312</span></footer>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="script.js"></script>
+</body>
+</html>
