@@ -35,7 +35,7 @@
 
       <div class="sidebar-bottom">
         <div class="sidebar-status"><span class="status-pulse"></span><div><strong>Traffic replay</strong><small>Historical dataset simulation</small></div></div>
-        <div class="sidebar-foot">HBase-backed monitoring<br><span>Student project · INT312</span></div>
+        <div class="sidebar-foot">HBase-backed monitoring</div>
       </div>
     </aside>
 
@@ -57,6 +57,11 @@
           <div class="welcome-row">
             <div><div class="eyebrow accent-eyebrow">OPERATIONS SNAPSHOT</div><h2>Good day, operator <span class="wave">✦</span></h2><p>Here's what's happening across the monitored traffic network.</p></div>
             <div class="updated-chip"><span class="status-pulse"></span><span>Last updated: </span><strong id="lastUpdated">Waiting for data...</strong></div>
+          </div>
+
+          <div class="dataset-kpi-grid">
+            <article class="kpi-card kpi-violet"><div class="kpi-top"><span>Total Dataset Records</span><span class="kpi-icon"><i data-lucide="layers-3"></i></span></div><div class="kpi-value" id="totalDatasetRecords">6,519,002</div><div class="kpi-foot">Valid historical records in METR-LA dataset</div></article>
+            <article class="kpi-card kpi-blue"><div class="kpi-top"><span>Records Left to Stream</span><span class="kpi-icon"><i data-lucide="clock-3"></i></span></div><div class="kpi-value" id="recordsLeftToStream">—</div><div class="kpi-foot">Remaining dataset records to be streamed</div></article>
           </div>
 
           <div class="kpi-grid">
@@ -90,9 +95,23 @@
 
         <section class="tab-panel" id="tab-analytics">
           <div class="page-intro"><div class="eyebrow accent-eyebrow">DATA EXPLORATION</div><h2>Traffic analytics</h2><p>Explore historical congestion records and search individual sensor observations.</p></div>
-          <div class="two-column">
+          <div class="analytics-stack">
+            <article class="panel form-panel search-bar-panel">
+              <div class="panel-heading"><div><h3>Search a sensor record</h3><p>Look up a record stored in HBase</p></div><span class="panel-icon"><i data-lucide="scan-search"></i></span></div>
+              <div class="search-bar-row">
+                <div class="field-group">
+                  <label for="sensorId">Sensor ID</label>
+                  <input type="text" id="sensorId" placeholder="e.g. 773869">
+                </div>
+                <div class="field-group">
+                  <label for="timestamp">Timestamp</label>
+                  <input type="text" id="timestamp" placeholder="Enter timestamp">
+                </div>
+                <button class="primary-button search-bar-button" onclick="searchRecord()"><i data-lucide="database"></i> Search HBase</button>
+              </div>
+              <div id="searchResult" class="result-area"></div>
+            </article>
             <article class="panel form-panel"><div class="panel-heading"><div><h3>Historical congestion records</h3><p>Filter records by congestion category</p></div><span class="panel-icon"><i data-lucide="filter"></i></span></div><label for="congestionLevel">Congestion level</label><div class="control-row"><select id="congestionLevel"><option value="HIGH">HIGH</option><option value="MODERATE">MODERATE</option><option value="LOW">LOW</option></select><button class="primary-button" onclick="loadCongestion()"><i data-lucide="search"></i> Load records</button></div><div id="records" class="result-area"></div></article>
-            <article class="panel form-panel"><div class="panel-heading"><div><h3>Search a sensor record</h3><p>Look up a record stored in HBase</p></div><span class="panel-icon"><i data-lucide="scan-search"></i></span></div><label for="sensorId">Sensor ID</label><input type="text" id="sensorId" placeholder="e.g. 773869"><label for="timestamp">Timestamp</label><input type="text" id="timestamp" placeholder="Enter timestamp"><button class="primary-button full-button" onclick="searchRecord()"><i data-lucide="database"></i> Search HBase</button><div id="searchResult" class="result-area"></div></article>
           </div>
         </section>
 
@@ -123,7 +142,7 @@
           <div class="info-banner"><i data-lucide="shield-check"></i><span>Capability cards summarize demonstrations already verified in the HBase shell and RegionServer logs. They are not live health checks of the HBase server.</span></div>
         </section>
 
-        <footer class="app-footer"><span>TRAFFIC IQ <b>·</b> HBase-backed Smart City Traffic Congestion Monitoring</span><span>Historical dataset replay · INT312</span></footer>
+        <footer class="app-footer"><span>TRAFFIC IQ <b>·</b> HBase-backed Smart City Traffic Congestion Monitoring</span><span>Historical dataset replay</span></footer>
       </div>
     </main>
   </div>

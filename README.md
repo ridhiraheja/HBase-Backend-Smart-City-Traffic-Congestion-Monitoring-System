@@ -1,5 +1,23 @@
 # HBase-Backed Smart City Traffic Congestion Monitoring System
 
+## 🌐 Live Deployment
+
+The project includes a web-based dashboard deployed using **Cloudflare Workers**.
+
+**Live Dashboard:**  
+https://hbase-traffic-congestion-monitor.ridhiraheja3.workers.dev
+
+The dashboard communicates with a Spring Boot REST API connected to Apache HBase. It provides traffic overview statistics, sensor monitoring, congestion filtering, hotspot detection, traffic trends, and alerts.
+
+**Deployment technologies:**
+- Frontend: HTML, CSS, and JavaScript
+- Hosting: Cloudflare Workers
+- Backend: Java Spring Boot REST API
+- Database: Apache HBase 2.6.7
+
+**Deployment note:** The live dashboard depends on the backend service and its Cloudflare Tunnel being available. Traffic readings are generated through progressive replay of historical METR-LA data, not physical traffic sensors.
+
+
 ## 1. Project Overview
 
 The **HBase-Backed Smart City Traffic Congestion Monitoring System** is a Big Data project designed to store, retrieve, analyze, and monitor large-scale traffic sensor data using Apache HBase.
@@ -320,40 +338,31 @@ A `PageFilter(10)` limits each response to a maximum of 10 matching records.
 
 Invalid congestion levels return a bad-request response, while missing individual records return HTTP 404.
 
-### 8.4 High Congestion Analytics Endpoint
+### 8.4 Latest Sensor Congestion Analytics Endpoints
 
-The project also provides a dedicated endpoint for retrieving HIGH congestion readings from the progressive traffic stream.
+The project provides three dedicated endpoints for retrieving the latest congestion reading for each sensor. These endpoints query the `traffic_latest` HBase table, which stores the most recently replayed reading for each sensor.
 
-```http
-GET /api/traffic/analytics/high-congestion
-```
+**Available endpoints:**
 
-Example:
+| Congestion level | Endpoint |
+|---|---|
+| HIGH | `GET /api/traffic/analytics/high-congestion` |
+| MODERATE | `GET /api/traffic/analytics/moderate-congestion` |
+| LOW | `GET /api/traffic/analytics/low-congestion` |
+
+Example URLs when the backend is running locally:
 
 ```text
 http://localhost:8080/api/traffic/analytics/high-congestion
+http://localhost:8080/api/traffic/analytics/moderate-congestion
+http://localhost:8080/api/traffic/analytics/low-congestion
 ```
 
-The endpoint uses the `TrafficFilterService` class and an HBase `SingleColumnValueFilter`.
+The `TrafficFilterService` uses HBase server-side filtering with `SingleColumnValueFilter` to match the requested value of `traffic:congestion_level`.
 
-The filter checks:
+The filter is applied during the HBase scan. The API returns only the latest sensor readings matching the selected congestion category, rather than filtering the historical replay table.
 
-- Column family: `traffic`
-- Column qualifier: `congestion_level`
-- Comparison operator: `EQUAL`
-- Required value: `HIGH`
-
-It retrieves the following fields:
-
-- sensor_id
-- timestamp
-- speed
-- congestion_level
-- ingestion_time
-
-The filter is executed by HBase during the scan, so records that do not satisfy the condition are filtered before being returned to the application.
-
-**Verification:** The endpoint was tested successfully and returned HIGH congestion records from `traffic_stream`.
+**Verification:** The HIGH, MODERATE, and LOW endpoints were tested. The MODERATE endpoint was also checked independently and returned records classified as MODERATE.
 
 ### 8.5 API Testing Results
 
@@ -407,9 +416,9 @@ The dataset totals are:
 
 These are dataset totals, not live HBase query counts.
 
-**Congestion Records**
+**Latest Sensor Congestion Filters**
 
-Allows users to select HIGH, MODERATE, or LOW and retrieve matching records from HBase.
+Allows users to select HIGH, MODERATE, or LOW and retrieve the latest matching reading for each sensor from the `traffic_latest` HBase table. Selecting a filter clears the previous filter results so that only the selected category is displayed.
 
 **Search Traffic Sensor**
 
@@ -456,12 +465,13 @@ The frontend communicates with the Spring Boot API at:
 
 ### 9.4 Dashboard Testing
 
-The following features have been tested:
+The locally developed dashboard and the deployed Cloudflare Workers dashboard were tested. The following features have been verified:
 
-- Congestion records loading.
-- HIGH congestion filtering.
-- MODERATE congestion filtering.
-- LOW congestion filtering.
+- Dashboard overview and chart loading.
+- HIGH latest-sensor congestion filtering.
+- MODERATE latest-sensor congestion filtering.
+- LOW latest-sensor congestion filtering.
+- Switching between filters without retaining results from the previously selected category.
 - Individual sensor record search.
 - Display of retrieved traffic records.
 - Backend connection status.
@@ -481,7 +491,7 @@ The project uses separate tables for historical and progressive traffic operatio
 |---|---|
 | traffic_data | Stores the processed historical traffic dataset |
 | traffic_stream | Stores progressively replayed traffic readings |
-| traffic_latest | Stores the latest readings for sensors |
+| traffic_latest | Stores the most recent replayed reading for each sensor and supports the latest HIGH, MODERATE, and LOW filters |
 
 The `traffic_stream` table includes:
 
@@ -532,42 +542,36 @@ These features were implemented and individually tested.
 
 ### 11.1 Server-Side Filtering
 
-**Objective:** Retrieve only records that satisfy a particular condition directly through HBase scanning.
+**Objective:** Retrieve only records that satisfy a congestion condition directly through HBase scanning.
 
 Implementation:
 
 - Created `TrafficFilterService.java`.
 - Used the `SingleColumnValueFilter` class.
-- Configured the filter to compare the `traffic:congestion_level` column with `HIGH`.
+- Configured the filter to compare the `traffic:congestion_level` column with the requested category.
+- Supported all three categories: `HIGH`, `MODERATE`, and `LOW`.
 - Enabled `setFilterIfMissing(true)` to exclude records where the congestion column is missing.
-- Selected only the required columns.
-- Integrated the service with the Spring Boot analytics controller.
+- Integrated the service with `TrafficAnalyticsController.java`.
+- Applied the latest-sensor filters to the `traffic_latest` table.
 
-Main filter logic:
+The three analytics endpoints are:
 
-```java
-SingleColumnValueFilter highFilter =
-        new SingleColumnValueFilter(
-                Bytes.toBytes("traffic"),
-                Bytes.toBytes("congestion_level"),
-                CompareOperator.EQUAL,
-                new BinaryComparator(Bytes.toBytes("HIGH"))
-        );
-
-highFilter.setFilterIfMissing(true);
-
-scan.setFilter(highFilter);
+```http
+GET /api/traffic/analytics/high-congestion
+GET /api/traffic/analytics/moderate-congestion
+GET /api/traffic/analytics/low-congestion
 ```
 
-The implementation retrieves matching records from `traffic_stream`.
+The filter is executed by HBase during the scan, so rows that do not satisfy the selected congestion condition are filtered before matching results are returned to the application.
 
 **Benefits:**
 
 - Reduces unnecessary records returned to the Java application.
-- Demonstrates server-side filtering.
-- Supports condition-based traffic data retrieval.
+- Demonstrates HBase server-side filtering.
+- Supports condition-based retrieval of the latest sensor state.
+- Allows the dashboard to display only the selected congestion category.
 
-**Verification:** The Spring Boot endpoint successfully returned HIGH congestion records.
+**Verification:** The HIGH, MODERATE, and LOW endpoints were tested, and the dashboard was verified to switch between the three result sets correctly.
 
 ### 11.2 HBase Snapshots and Restoration
 
@@ -918,50 +922,50 @@ Additional screenshots can be added to document:
 
 ```text
 HBase-Traffic-Congestion-Monitor/
-│
-├── dataset/
-│   ├── original/
-│   │   └── metr-la.h5
-│   └── processed/
-│       ├── traffic_data.csv
-│       └── preprocessing_audit.txt
-│
-├── downloads/
-│   ├── hbase-2.6.7-bin.tar.gz
-│   └── checksum file
-│
-├── hbase-2.6.7/
-├── hbase-data/
-│
-├── java-client/
-│   ├── pom.xml
-│   ├── src/
-│   │   └── main/
-│   │       └── java/
-│   │           └── com/
-│   │               └── traffic/
-│   │                   ├── HBaseConnectionTest.java
-│   │                   ├── HBaseTrafficService.java
-│   │                   ├── TrafficApiApplication.java
-│   │                   ├── TrafficController.java
-│   │                   ├── TrafficAnalyticsController.java
-│   │                   ├── TrafficFilterService.java
-│   │                   ├── TrafficRegionObserver.java
-│   │                   └── TrafficDataLoader.java
-│   └── target/
-│
-├── web-app/
-│   ├── index.html
-│   ├── script.js
-│   └── style.css
-│
-├── Screenshots/
-├── scripts/
-│   └── preprocess_metr_la.py
-│
-├── Dockerfile
-├── build-hbase.sh
-└── README.md
+â”‚
+â”œâ”€â”€ dataset/
+â”‚   â”œâ”€â”€ original/
+â”‚   â”‚   â””â”€â”€ metr-la.h5
+â”‚   â””â”€â”€ processed/
+â”‚       â”œâ”€â”€ traffic_data.csv
+â”‚       â””â”€â”€ preprocessing_audit.txt
+â”‚
+â”œâ”€â”€ downloads/
+â”‚   â”œâ”€â”€ hbase-2.6.7-bin.tar.gz
+â”‚   â””â”€â”€ checksum file
+â”‚
+â”œâ”€â”€ hbase-2.6.7/
+â”œâ”€â”€ hbase-data/
+â”‚
+â”œâ”€â”€ java-client/
+â”‚   â”œâ”€â”€ pom.xml
+â”‚   â”œâ”€â”€ src/
+â”‚   â”‚   â””â”€â”€ main/
+â”‚   â”‚       â””â”€â”€ java/
+â”‚   â”‚           â””â”€â”€ com/
+â”‚   â”‚               â””â”€â”€ traffic/
+â”‚   â”‚                   â”œâ”€â”€ HBaseConnectionTest.java
+â”‚   â”‚                   â”œâ”€â”€ HBaseTrafficService.java
+â”‚   â”‚                   â”œâ”€â”€ TrafficApiApplication.java
+â”‚   â”‚                   â”œâ”€â”€ TrafficController.java
+â”‚   â”‚                   â”œâ”€â”€ TrafficAnalyticsController.java
+â”‚   â”‚                   â”œâ”€â”€ TrafficFilterService.java
+â”‚   â”‚                   â”œâ”€â”€ TrafficRegionObserver.java
+â”‚   â”‚                   â””â”€â”€ TrafficDataLoader.java
+â”‚   â””â”€â”€ target/
+â”‚
+â”œâ”€â”€ web-app/
+â”‚   â”œâ”€â”€ index.html
+â”‚   â”œâ”€â”€ script.js
+â”‚   â””â”€â”€ style.css
+â”‚
+â”œâ”€â”€ Screenshots/
+â”œâ”€â”€ scripts/
+â”‚   â””â”€â”€ preprocess_metr_la.py
+â”‚
+â”œâ”€â”€ Dockerfile
+â”œâ”€â”€ build-hbase.sh
+â””â”€â”€ README.md
 ```
 
 The directory structure represents the main project organization. Generated files, downloaded binaries, and local runtime data may be excluded from the GitHub repository.
@@ -1007,13 +1011,15 @@ Open:
 
 `http://localhost:5500`
 
-### Step 4: Test the High Congestion API
+### Step 4: Test the Latest Sensor Congestion APIs
 
-Open:
+Test the three endpoints:
 
-`http://localhost:8080/api/traffic/analytics/high-congestion`
+- `http://localhost:8080/api/traffic/analytics/high-congestion`
+- `http://localhost:8080/api/traffic/analytics/moderate-congestion`
+- `http://localhost:8080/api/traffic/analytics/low-congestion`
 
-The endpoint should return HIGH congestion records from `traffic_stream`.
+Each endpoint returns the latest sensor readings from `traffic_latest` that match the requested congestion category.
 
 **Note:** Do not run the complete dataset loader again just to start the application. The historical data has already been loaded.
 

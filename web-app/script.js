@@ -1,6 +1,7 @@
 
 const API_URL = "http://localhost:8080/api/traffic";
 const ANALYTICS_URL = `${API_URL}/analytics`;
+const TOTAL_DATASET_RECORDS = 6519002;
 
 // Store chart objects so they can be updated without recreating them.
 let congestionChart = null;
@@ -290,8 +291,17 @@ async function loadLiveOverview() {
 
         const data = await response.json();
 
+        const totalStreamed = Number(data.totalStreamedRecords ?? 0);
+        const recordsLeft = Math.max(0, TOTAL_DATASET_RECORDS - totalStreamed);
+
         document.getElementById("totalStreamed").textContent =
             data.totalStreamedRecords ?? 0;
+
+        const recordsLeftElement = document.getElementById("recordsLeftToStream");
+        if (recordsLeftElement) {
+            recordsLeftElement.textContent =
+                recordsLeft.toLocaleString("en-US");
+        }
 
         document.getElementById("uniqueSensors").textContent =
             data.uniqueSensors ?? 0;
